@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Serena · Skynet</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <div class="workspace">
+    <nav class="sidebar" aria-label="Saved chats">
+      <div class="sidebar-heading">
+        <span class="wordmark">Skynet</span>
+        <button class="new-chat" id="new-chat" type="button" disabled>+ New chat</button>
+      </div>
+      <div id="chat-list" class="chat-list"></div>
+    </nav>
+
+    <main class="chat" id="chat" data-empty="true">
+      <h1>Serena</h1>
+      <div class="thread" id="thread" role="log" aria-label="Conversation"></div>
+
+      <div class="composer-wrap">
+        <p class="notice" id="notice" role="status" hidden></p>
+        <form class="composer" id="composer">
+          <label class="sr-only" for="message">Message Serena</label>
+          <textarea id="message" rows="2" maxlength="2500" placeholder="Message Serena" disabled required></textarea>
+          <button class="send" type="submit" id="send" aria-label="Send message" disabled>↑</button>
+        </form>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

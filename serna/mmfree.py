@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import re
 from typing import Optional, Tuple
 
 from .controller import EmbeddingController
@@ -169,6 +170,34 @@ class MatMulFreeCore:
             if not self.torch.isfinite(embedding).all().item():
                 raise ValueError("Controller returned a non-finite embedding")
             return self._forward(cache, embedding=embedding).past_key_values
+
+    def complete(self, prompt: str, cache, *, max_tokens: int):
+        """Continue from a recurrent cache and return the reply and updated cache."""
+        prompt_ids = self._start_tokens(self._tokens(prompt), cache)
+        output = self._forward(cache, token_ids=prompt_ids)
+        prompt_state = self.snapshot(output.past_key_values)
+        generated = []
+        reply = ""
+        stop_tokens = set(self.tokenizer.all_special_ids)
+        stop_tokens.discard(self.tokenizer.unk_token_id)
+
+        for _ in range(max_tokens):
+            token = output.logits[0, -1].argmax().item()
+            if token in stop_tokens:
+                break
+            generated.append(token)
+            decoded = self.tokenizer.decode(generated, clean_up_tokenization_spaces=False)
+            boundary = re.search(r"\n\s*(?:User|Assistant):", decoded, re.IGNORECASE)
+            if boundary:
+                reply = decoded[:boundary.start()]
+                reply_ids = self._tokens(reply)
+                cache = self.restore(prompt_state)
+                if reply_ids:
+                    cache = self._forward(cache, token_ids=reply_ids).past_key_values
+                return reply.strip(), cache
+            reply = decoded
+            output = self._forward(output.past_key_values, token_ids=[token])
+        return reply.strip(), output.past_key_values
 
     def choose(self, prompt: str, candidates: Tuple[str, ...], cache) -> str:
         if not candidates:
